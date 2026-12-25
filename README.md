@@ -4,9 +4,11 @@ Predicting State of Health (SOH) and Remaining Useful Life (RUL) of lithium-ion 
 
 ![SOH monitoring](screenshots/monitor_soh.png)
 
+![RUL monitoring](screenshots/monitor_rul.png)
+
 ![Degradation signals](screenshots/degradation_signals.png)
 
-![RUL monitoring](screenshots/monitor_rul.png)
+
 
 
 ## Results
