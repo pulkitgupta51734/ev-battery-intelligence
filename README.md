@@ -1,5 +1,7 @@
 # EV Battery Intelligence
 
+**Live demo:** [https://your-app-name.streamlit.app](https://pulkitgupta51734-ev-battery-intelligence-appdashboard-x5quku.streamlit.app)
+
 Predicting State of Health (SOH) and Remaining Useful Life (RUL) of lithium-ion cells, with an interactive Streamlit dashboard.
 
 ![SOH monitoring](screenshots/monitor_soh.png)
