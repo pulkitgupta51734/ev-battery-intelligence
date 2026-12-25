@@ -32,69 +32,101 @@ def predict(rows, target):
     return values.clip(min=0)
 
 
+TEAL, AMBER, CORAL, WHITE = "#3DD6B0", "#F2B441", "#F26B5E", "#E8EEF6"
+
+
 def status(soh):
+    """Return a label and colour for a State of Health value."""
     if soh >= 90:
-        return "🟢 Healthy"
+        return "Healthy", TEAL
     if soh >= 80:
-        return "🟡 Ageing"
-    return "🔴 End of life"
+        return "Ageing", AMBER
+    return "End of life", CORAL
 
 
-def line(frame, columns, y_title):
-    """Draw a fixed line chart whose axes fit the data."""
+def battery(soh):
+    """Draw a battery filled to the measured SOH, with the 80% limit marked."""
+    label, colour = status(soh)
+    fill = min(max(soh, 0), 100)
+    st.html(f"""
+    <div style="display:flex;align-items:center">
+      <div style="position:relative;flex:1;height:56px;border:3px solid {WHITE};
+                  border-radius:12px;padding:4px">
+        <div style="width:{fill}%;height:100%;border-radius:8px;background:{colour}"></div>
+        <div style="position:absolute;left:80%;top:0;bottom:0;
+                    border-left:3px dashed {WHITE}"></div>
+      </div>
+      <div style="width:12px;height:24px;background:{WHITE};border-radius:0 6px 6px 0"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:8px">
+      <span style="font-size:1.6rem;font-weight:700;color:{colour}">{soh:.1f}% {label}</span>
+      <span style="align-self:center;opacity:.7">Dashed line: 80% end of life</span>
+    </div>""")
+
+
+def line(frame, columns, y_title, cycle, height=280):
+    """Line chart with a marker at the selected cycle."""
     long = frame.melt(id_vars="cycle", value_vars=columns,
                       var_name="series", value_name="value")
     legend = alt.Legend(title=None, orient="top") if len(columns) > 1 else None
-    chart = alt.Chart(long).mark_line().encode(
+    colours = [WHITE, TEAL] if len(columns) > 1 else [TEAL]
+    chart = alt.Chart(long).mark_line(strokeWidth=2.5).encode(
         x=alt.X("cycle:Q", title="Cycle"),
         y=alt.Y("value:Q", title=y_title, scale=alt.Scale(zero=False)),
         color=alt.Color("series:N", legend=legend,
-                        scale=alt.Scale(range=["#5DADE2", "#2ECC71"])),
+                        scale=alt.Scale(domain=columns, range=colours)),
     )
-    st.altair_chart(chart)
+    marker = alt.Chart(pd.DataFrame({"cycle": [cycle]})).mark_rule(
+        color=AMBER, strokeDash=[5, 4]).encode(x="cycle:Q")
+    st.altair_chart((chart + marker).properties(height=height), width="stretch")
 
 
 data, metrics = load_data()
 _, test_ids = split_cells()
 
-st.title("🔋 EV Battery Intelligence")
-st.caption("LFP cells under laboratory fast charging. Not validated for vehicle use.")
+st.html("<style>.block-container{padding:3.5rem 3rem 2rem}</style>")
+st.title("EV Battery Intelligence")
+st.caption("State of Health and Remaining Useful Life for LFP cells under "
+           "laboratory fast charging. Not validated for vehicle use.")
 monitor, compare, upload = st.tabs(["Battery monitor", "Model comparison", "Upload CSV"])
 
 with monitor:
-    show_all = st.toggle("Include training cells")
-    ids = sorted(data["cell_id"].unique() if show_all else test_ids)
-    cell_id = st.selectbox("Battery", ids)
-    if cell_id not in test_ids:
-        st.warning("The models trained on this cell, so predictions look better than reality.")
+    panel, charts = st.columns([1, 2.4], gap="large")
+    with panel:
+        show_all = st.toggle("Include training cells")
+        ids = sorted(data["cell_id"].unique() if show_all else test_ids)
+        cell_id = st.selectbox("Battery", ids)
+        cell = data[data["cell_id"] == cell_id].copy()
+        first, last = int(cell["cycle"].min()), int(cell["cycle"].max())
+        cycle = st.slider("Cycle", first, last, (first + last) // 2)
+        if cell_id not in test_ids:
+            st.warning("The models trained on this cell, so predictions look better than reality.")
 
-    cell = data[data["cell_id"] == cell_id].copy()
-    cell["soh_pred"] = predict(cell, "soh")
-    cell["rul_pred"] = predict(cell, "rul")
+        cell["soh_pred"] = predict(cell, "soh")
+        cell["rul_pred"] = predict(cell, "rul")
+        now = cell[cell["cycle"] <= cycle].iloc[-1]
 
-    first, last = int(cell["cycle"].min()), int(cell["cycle"].max())
-    cycle = st.slider("Cycle", first, last, (first + last) // 2)
-    now = cell[cell["cycle"] <= cycle].iloc[-1]
+        st.space("small")
+        battery(now["soh"])
+        st.space("small")
+        st.metric("Predicted SOH", f"{now['soh_pred']:.1f}%")
+        a, b = st.columns(2)
+        a.metric("Predicted RUL", f"{now['rul_pred']:.0f} cycles")
+        b.metric("Actual RUL", f"{now['rul']:.0f} cycles")
 
-    a, b, c, d = st.columns(4)
-    a.metric("Measured SOH", f"{now['soh']:.1f}%")
-    b.metric("Predicted SOH", f"{now['soh_pred']:.1f}%")
-    c.metric("Predicted RUL", f"{now['rul_pred']:.0f} cycles",
-             help=f"Actual: {now['rul']:.0f} cycles")
-    d.metric("Status", status(now["soh"]))
-
-    st.subheader("State of Health")
-    line(cell.rename(columns={"soh": "Measured", "soh_pred": "Predicted"}),
-         ["Measured", "Predicted"], "SOH (%)")
-    st.subheader("Remaining Useful Life")
-    line(cell.rename(columns={"rul": "Actual", "rul_pred": "Predicted"}),
-         ["Actual", "Predicted"], "Cycles")
-    st.subheader("Degradation signals")
-    signals = {"ir": "Internal resistance (ohm)", "t_max": "Max temperature (°C)",
-               "charge_time": "Charge time (min)"}
-    for (column, title), col in zip(signals.items(), st.columns(3)):
-        with col:
-            line(cell, [column], title)
+    with charts:
+        health, life, signs = st.tabs(["Health", "Remaining life", "Degradation signals"])
+        with health:
+            line(cell.rename(columns={"soh": "Measured", "soh_pred": "Predicted"}),
+                 ["Measured", "Predicted"], "SOH (%)", cycle, height=500)
+        with life:
+            line(cell.rename(columns={"rul": "Actual", "rul_pred": "Predicted"}),
+                 ["Actual", "Predicted"], "Cycles", cycle, height=500)
+        with signs:
+            signals = {"ir": "Internal resistance (ohm)", "t_max": "Max temperature (°C)",
+                       "charge_time": "Charge time (min)"}
+            for column, title in signals.items():
+                line(cell, [column], title, cycle, height=170)
 
 with compare:
     st.write("Scores on unseen cells. Models were chosen by cross-validation.")
@@ -104,7 +136,8 @@ with compare:
         st.dataframe(table.round(3), hide_index=True)
         st.altair_chart(alt.Chart(table).mark_bar().encode(
             x=alt.X("model:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
-            y=alt.Y("test_mae:Q", title="Test MAE")))
+            y=alt.Y("test_mae:Q", title="Test MAE")).mark_bar(
+            color=TEAL, cornerRadiusEnd=6), width="stretch")
 
 with upload:
     st.write("Upload a CSV of engineered features, using the template's columns.")
