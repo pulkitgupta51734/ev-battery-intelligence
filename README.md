@@ -6,6 +6,8 @@ Predicting State of Health (SOH) and Remaining Useful Life (RUL) of lithium-ion 
 
 ![Degradation signals](screenshots/degradation_signals.png)
 
+![RUL monitoring](screenshots/monitor_rul.png)
+
 
 ## Results
 Measured on 25 cells that were never used in training.
@@ -26,7 +28,7 @@ Random Forest scored better on the RUL test cells, but XGBoost had the lower cro
 
 ![Model comparison](screenshots/model_comparison.png)
 ![RUL model comparison](screenshots/model_comparison_rul.png)
-![RUL monitoring](screenshots/monitor_rul.png)
+
 
 ## Dataset
 MIT-Stanford-Toyota fast-charging dataset: 124 commercial LFP/graphite cells (1.1 Ah). Download the three `batchdata` .mat files from https://data.matr.io/1/ into `data/raw/`. Raw data is not included in this repository.
