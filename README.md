@@ -1,4 +1,4 @@
-# 🔋 EV Battery Intelligence
+# EV Battery Intelligence
 
 Predicting State of Health (SOH) and Remaining Useful Life (RUL) of lithium-ion cells, with an interactive Streamlit dashboard.
 
