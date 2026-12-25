@@ -55,6 +55,14 @@ Severson, K. A. et al. "Data-driven prediction of battery cycle life before capa
 
 **BMS applications.** Health estimates of this kind could support maintenance planning, warranty assessment, charging-limit decisions and second-life screening.
 
+## What the models rely on
+![Feature importance](reports/figures/feature_importance.png)
+
+- **SOH:** mainly change in charge time, cycle count and change in resistance. Charge time depends on the fixed charging protocol, so this may not transfer to real driving.
+- **RUL:** mainly changes in the discharge voltage curve and the capacity trend. These need controlled, comparable discharge cycles.
+
+Importance was measured by permutation on the test cells and was not used to select features.
+
 ## Installation (macOS)
 ```bash
 brew install python@3.13 libomp
