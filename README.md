@@ -3,6 +3,8 @@
 Predicting State of Health (SOH) and Remaining Useful Life (RUL) of lithium-ion cells, with an interactive Streamlit dashboard.
 
 ![SOH monitoring](screenshots/monitor_soh.png)
+
+![Degradation signals](screenshots/degradation_signals.png)
 python -c "p='README.md'; s=open(p).read(); a='![SOH monitoring](screenshots/monitor_soh.png)'; open(p,'w').write(s.replace(a, a+'\n![Degradation signals](screenshots/degradation_signals.png)'))"
 
 ## Results
